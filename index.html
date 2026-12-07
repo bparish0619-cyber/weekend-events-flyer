@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,650;1,8..60,500&display=swap" rel="stylesheet">
+  <script>document.documentElement.className += " js";</script>
   <style>
     :root {
       color-scheme: light dark;
@@ -338,12 +339,12 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+      transition: border-color .18s ease, box-shadow .18s ease;
     }
     .event-card.featured { grid-column: span 8; }
     .event-card.half { grid-column: span 6; }
     .event-card.wide { grid-column: 1 / -1; }
-    .event-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); transform: translateY(-2px); box-shadow: 0 16px 38px rgba(64,42,20,.13); }
+    .event-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 16px 38px rgba(64,42,20,.13); }
     .event-card[hidden] { display: none !important; }
     .event-image {
       height: 190px;
@@ -360,9 +361,7 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform .45s ease;
     }
-    .event-card:hover .event-image img { transform: scale(1.02); }
     .fallback-tile {
       position: absolute;
       inset: 0;
@@ -552,7 +551,6 @@
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
     /* ---------- Filter stack + drive chips ---------- */
-    .filter-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
     .drive-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
     .drive-chip {
       appearance: none;
@@ -737,7 +735,6 @@
       100% { transform: scale(1); }
     }
     @media (max-width: 620px) {
-      .filter-stack { align-items: stretch; width: 100%; }
       .drive-row { justify-content: flex-start; }
       .timeline { padding: 18px; }
       .tl-day { grid-template-columns: 36px 1fr; gap: 10px; }
@@ -937,9 +934,198 @@
       .shell-nav { display: none; }
       .view[hidden] { display: block !important; }
     }
+    /* ---------- Redesign 2026-12-06: restored v4 shell + rebuilt filter bar ----------
+       Values for the ambient layer, grain, progress hairline, and glass are the
+       v4 reference build's own (2026-11-27), restored after a later refresh
+       flattened them. The filter bar replaces the old toolbar stack: in-flow
+       (not sticky; see the filter bar note below), labeled groups, faceted
+       counts, 44px targets, one active treatment. */
+    :root {
+      --glass: color-mix(in srgb, var(--card) 72%, transparent);
+      --glass-edge: color-mix(in srgb, var(--gold) 32%, var(--line));
+    }
+    .ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .ambient::before, .ambient::after {
+      content: ""; position: absolute; width: 72vmax; height: 72vmax; border-radius: 50%;
+      filter: blur(70px); pointer-events: none;
+    }
+    .ambient::before {
+      background: radial-gradient(circle, rgba(201,162,39,.5) 0%, transparent 62%);
+      opacity: .34; top: -28vmax; right: -20vmax;
+      animation: drift-a 46s cubic-bezier(.65, 0, .35, 1) infinite alternate;
+    }
+    .ambient::after {
+      background: radial-gradient(circle, rgba(154,114,8,.5) 0%, transparent 60%);
+      opacity: .26; bottom: -30vmax; left: -22vmax;
+      animation: drift-b 58s cubic-bezier(.65, 0, .35, 1) infinite alternate;
+    }
+    @keyframes drift-a { from { transform: translate(0, 0) scale(1); } to { transform: translate(-9vmax, 12vmax) scale(1.14); } }
+    @keyframes drift-b { from { transform: translate(0, 0) scale(1.1); } to { transform: translate(10vmax, -9vmax) scale(0.96); } }
+    @media (prefers-color-scheme: dark) {
+      .ambient::before { opacity: .16; }
+      .ambient::after { opacity: .12; }
+    }
+    .grain {
+      position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+    }
+    .progress {
+      position: fixed; inset: 0 auto auto 0; height: 2px; width: 100%;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold-bright));
+      transform-origin: 0 50%; transform: scaleX(0); z-index: 80; pointer-events: none;
+    }
+    @supports (animation-timeline: scroll()) {
+      .progress { animation: progress-fill linear both; animation-timeline: scroll(root); }
+      @keyframes progress-fill { to { transform: scaleX(1); } }
+    }
+    .shell { position: relative; z-index: 1; }
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--gold-deep); border-radius: 99px; border: 2px solid var(--paper); }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::selection { background: color-mix(in srgb, var(--gold) 45%, transparent); }
+
+    /* Glass chrome at the v4 recipe */
+    .shell-nav {
+      background: var(--glass);
+      border-color: var(--glass-edge);
+      -webkit-backdrop-filter: blur(22px) saturate(1.45);
+      backdrop-filter: blur(22px) saturate(1.45);
+    }
+    .hero {
+      background:
+        radial-gradient(circle at 92% 8%, rgba(201,162,39,.22), transparent 22rem),
+        linear-gradient(150deg, color-mix(in srgb, var(--hero) 88%, transparent), color-mix(in srgb, var(--hero-2) 86%, transparent));
+      border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent);
+      -webkit-backdrop-filter: blur(22px) saturate(1.45);
+      backdrop-filter: blur(22px) saturate(1.45);
+      box-shadow: inset 0 1px 0 rgba(247,239,221,.14), var(--shadow);
+    }
+    .event-card, .timeline, .howto, .plan-empty {
+      background: color-mix(in srgb, var(--card) 88%, transparent);
+      -webkit-backdrop-filter: blur(22px) saturate(1.45);
+      backdrop-filter: blur(22px) saturate(1.45);
+    }
+    .plan, .empty {
+      -webkit-backdrop-filter: blur(22px) saturate(1.45);
+      backdrop-filter: blur(22px) saturate(1.45);
+    }
+
+    /* Reveals: visible by default; hidden only under html.js until observed */
+    html.js .reveal { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+    html.js .reveal.in {
+      opacity: 1; transform: none; filter: none;
+      transition: opacity .5s var(--ease-strong), transform .5s var(--ease-strong), filter .5s var(--ease-strong);
+    }
+
+    /* ---------- Filter bar ----------
+       In normal document flow on purpose (fix 2026-12-06, Brandon's phone
+       review): the bar shipped sticky, but a four-group panel is far too
+       tall to pin on a phone; it hovered over the event cards and covered
+       them. It now scrolls away with the page and can never overlay a card. */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px 20px;
+      margin: 16px 0 4px;
+      padding: 14px 16px;
+      border: 1px solid var(--glass-edge);
+      border-radius: 18px;
+      background: var(--glass);
+      -webkit-backdrop-filter: blur(22px) saturate(1.45);
+      backdrop-filter: blur(22px) saturate(1.45);
+      box-shadow: var(--card-shadow);
+    }
+    .fgroup { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .flabel {
+      font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--accent-deep); padding-left: 6px;
+    }
+    .filter-bar .filters { background: color-mix(in srgb, var(--card) 55%, transparent); }
+    .filter-bar .filters button {
+      min-height: 44px; padding: 0 16px; font-size: 13px;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .filter-bar .drive-chip { min-height: 44px; padding: 0 14px; font-size: 13px; }
+    .filter-bar .cnt {
+      padding: 2px 7px; border-radius: 999px;
+      background: var(--chip); color: var(--ink);
+      font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums;
+    }
+    .filter-bar button[aria-pressed="true"] {
+      background: var(--accent); border-color: var(--accent); color: #fff6e8;
+    }
+    .filter-bar button[aria-pressed="true"] .cnt { background: rgba(255,246,232,.24); color: #fff6e8; }
+    .filter-bar .drive-chip.is-zero { opacity: .45; }
+    #clear-filters {
+      margin-left: auto; min-height: 44px; padding: 0 16px;
+      border: 1px solid var(--line); border-radius: 999px;
+      background: transparent; color: var(--accent-deep);
+      font: 700 13px/1 "Bricolage Grotesque", sans-serif; cursor: pointer;
+    }
+    #clear-filters[hidden] { display: none !important; }
+    #clear-filters:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 70%, white); outline-offset: 3px; }
+    .bar-status { flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 13px; }
+    .day-section.swap-in { animation: boardIn .18s var(--ease-strong); }
+    @keyframes boardIn { from { opacity: .3; } to { opacity: 1; } }
+
+    /* 44px targets on the remaining controls */
+    .official { min-height: 44px; padding: 10px 16px; }
+    .plan-add { min-height: 44px; display: inline-flex; align-items: center; }
+    .tl-stop { min-height: 44px; align-items: center; }
+    .plan-actions button, .empty button, .plan-empty button { min-height: 44px; }
+
+    @media (max-width: 860px) {
+      .filter-bar { padding: 12px; gap: 10px 14px; }
+    }
+    @media (max-width: 620px) {
+      .filter-bar { padding: 10px; gap: 8px; }
+      .fgroup { flex-direction: row; align-items: center; gap: 8px; width: 100%; }
+      .fgroup-day { flex-direction: column; align-items: stretch; gap: 6px; }
+      .flabel { padding-left: 2px; min-width: 42px; }
+      .fgroup-day .filters { flex: 1; width: auto; }
+      .filter-bar .filters button { flex: 1; justify-content: center; }
+      /* Chip rows wrap inside the panel (fix 2026-12-06): this shipped as a
+         nowrap horizontal scroller, which clipped chips mid-word at the
+         panel's right edge on a phone ("Family" cut off). Wrapping keeps
+         every chip fully visible; no sideways scrolling inside the panel. */
+      .fgroup .drive-row { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+      .filter-bar .drive-chip { flex: 0 0 auto; }
+      .bar-status { order: 9; flex: 1 1 auto; }
+      #clear-filters { order: 10; margin-left: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ambient::before, .ambient::after { animation: none; }
+      html.js .reveal { opacity: 1; transform: none; filter: none; }
+    }
+    @media print {
+      .filter-bar, .ambient, .grain, .progress { display: none !important; }
+      html.js .reveal { opacity: 1; transform: none; filter: none; }
+    }
+
+    /* Selection fill: one step deeper than the accent in light mode, so cream
+       text clears AA on it (the accent itself measures 4.47:1 with cream);
+       in dark mode the brightened accent keeps the fill and takes dark text
+       instead (6.6:1, where cream on it measured 2.5:1). Hue unchanged. */
+    .filter-bar button[aria-pressed="true"], .nav-btn.is-active,
+    .plan-add[aria-pressed="true"], .howto .step-num {
+      background: var(--accent-deep); border-color: var(--accent-deep);
+    }
+    @media (prefers-color-scheme: dark) {
+      .filter-bar button[aria-pressed="true"], .nav-btn.is-active,
+      .plan-add[aria-pressed="true"], .howto .step-num {
+        background: var(--accent); border-color: var(--accent); color: #221812;
+      }
+      .filter-bar button[aria-pressed="true"] .cnt,
+      .nav-btn.is-active .nav-count { background: rgba(34,24,18,.18); color: #221812; }
+    }
+
   </style>
 </head>
 <body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"></div>
   <div class="shell">
   <nav class="shell-nav" aria-label="Flyer views">
     <div class="nav-brand"><strong>Weekend Flyer</strong><span>Abilene, Texas. One view at a time, so the weekend stays easy to scan.</span></div>
@@ -950,7 +1136,7 @@
     <p class="nav-hint">Start on the Board, check At a Glance for times in order, and save picks to your Plan as you go.</p>
   </nav>
   <main class="page">
-    <section class="hero" aria-labelledby="weekend-title">
+    <section class="hero reveal" aria-labelledby="weekend-title">
       <div class="issue-line">
         <span class="brand-mark">Northbrand Collective</span><span class="dot" aria-hidden="true"></span><span>Saturday + Sunday</span><span class="dot" aria-hidden="true"></span><span>Abilene, Texas</span><span class="rule" aria-hidden="true"></span>
       </div>
@@ -964,7 +1150,7 @@
     </section>
 
     <div class="view" data-view-panel="forecast">
-    <aside class="weather" aria-labelledby="weather-title">
+    <aside class="weather reveal" aria-labelledby="weather-title">
       <div class="weather-head">
         <svg class="sun-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <g fill="currentColor">
@@ -994,14 +1180,11 @@
         <span>Saturday is the warm, calm pick for outdoor lights. Sunday evening turns cold and windy, so dress warm for evening outdoor events. Source: weather.com, checked Thu Dec 4.</span>
       </div>
     </aside>
-    <aside class="quick-note">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
-      <div><strong>Saturday is the warm, calm pick.</strong><span> High 74° with PM sun is the better day for outdoor lights and Christmas in the Gap. Sunday evening turns cold and windy, so dress warm for the light displays after dark.</span></div>
-    </aside>
+
     </div>
 
     <div class="view" data-view-panel="glance">
-    <section class="timeline" aria-labelledby="timeline-title">
+    <section class="timeline reveal" aria-labelledby="timeline-title">
       <div class="timeline-head">
         <h2 id="timeline-title">The weekend at a glance</h2>
         <p>Every pick in time order. Tap one to jump straight to its card.</p>
@@ -1014,58 +1197,66 @@
         <span class="tl-label">Sun</span>
         <div class="tl-stops" id="tl-sun"></div>
       </div>
-      <p style="margin:14px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55;">Saturday is warm with PM sun, the calmer day for Christmas in the Gap and the outdoor lights. Sunday is mostly sunny but cooler and windy, with a Christmas market, two matinees, Chorus Abilene at 17:00, both light displays and a late Paramount film — dress warm after dark.</p>
+      <p style="margin:14px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55;">Saturday is warm with PM sun, the calmer day for Christmas in the Gap and the outdoor lights. Sunday is mostly sunny but cooler and windy, with a Christmas market, two matinees, Chorus Abilene at 17:00, both light displays and a late Paramount film, dress warm after dark.</p>
     </section>
 
     </div>
 
     <div class="view" data-view-panel="board">
-    <section class="howto" aria-labelledby="howto-title">
-      <h2 id="howto-title">How to use this flyer</h2>
-      <ol>
-        <li><span class="step-num" aria-hidden="true">1</span><div><strong>Filter the Board</strong>Use the day, kind, and drive filters to narrow the 19 picks. Free only shows picks with free admission.</div></li>
-        <li><span class="step-num" aria-hidden="true">2</span><div><strong>Check the order</strong>Open At a Glance to see every pick in time order, then tap a stop to jump to its card.</div></li>
-        <li><span class="step-num" aria-hidden="true">3</span><div><strong>Build your Plan</strong>Tap Add to my plan on any card, then open Plan to copy or clear your list for this visit.</div></li>
-      </ol>
-    </section>
+
     <section aria-labelledby="picks-title">
       <div class="toolbar">
         <div class="section-title">
           <h2 id="picks-title">The weekend board</h2>
-          <p id="filter-status" aria-live="polite">Showing all 19 picks.</p>
         </div>
-        <div class="filter-stack">
-          <div class="filters" role="group" aria-label="Filter events by day">
-            <button type="button" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" data-filter="sat" aria-pressed="false">Saturday</button>
-            <button type="button" data-filter="sun" aria-pressed="false">Sunday</button>
-          </div>
-          <div class="drive-row" role="group" aria-label="Filter events by kind">
-            <button type="button" class="drive-chip" data-cat-filter="all" aria-pressed="true">All kinds</button>
-            <button type="button" class="drive-chip" data-cat-filter="markets" aria-pressed="false">Markets <span>2 picks</span></button>
-            <button type="button" class="drive-chip" data-cat-filter="art" aria-pressed="false">Art <span>1 pick</span></button>
-            <button type="button" class="drive-chip" data-cat-filter="family" aria-pressed="false">Family <span>10 picks</span></button>
-            <button type="button" class="drive-chip" data-cat-filter="music" aria-pressed="false">Music <span>2 picks</span></button>
-            <button type="button" class="drive-chip" data-cat-filter="shows" aria-pressed="false">Shows <span>9 picks</span></button>
-            <button type="button" class="drive-chip" data-cat-filter="lights" aria-pressed="false">Lights <span>5 picks</span></button>
-          </div>
-          <div class="drive-row" role="group" aria-label="Filter events by drive time">
-            <button type="button" class="drive-chip" data-drive-filter="all" aria-pressed="true">All drives</button>
-            <button type="button" class="drive-chip" data-drive-filter="town" aria-pressed="false">In town <span>16 picks</span></button>
-            <button type="button" class="drive-chip" data-drive-filter="drive" aria-pressed="false">Short drive <span>3 picks</span></button>
-            <button type="button" class="drive-chip" data-free-filter aria-pressed="false">Free only <span>5 picks</span></button>
+      </div>
+      <div class="filter-bar" id="filter-bar">
+        <div class="fgroup fgroup-day">
+          <span class="flabel" id="flabel-day">Day</span>
+          <div class="filters" role="group" aria-labelledby="flabel-day">
+            <button type="button" data-filter="all" aria-pressed="true">All <span class="cnt" data-cnt="day:all">19</span></button>
+            <button type="button" data-filter="sat" aria-pressed="false">Saturday <span class="cnt" data-cnt="day:sat">11</span></button>
+            <button type="button" data-filter="sun" aria-pressed="false">Sunday <span class="cnt" data-cnt="day:sun">8</span></button>
           </div>
         </div>
+        <div class="fgroup">
+          <span class="flabel" id="flabel-kind">Kind</span>
+          <div class="drive-row" role="group" aria-labelledby="flabel-kind">
+            <button type="button" class="drive-chip" data-cat-filter="all" aria-pressed="true">All kinds <span class="cnt" data-cnt="cat:all">19</span></button>
+            <button type="button" class="drive-chip" data-cat-filter="markets" aria-pressed="false">Markets <span class="cnt" data-cnt="cat:markets">2</span></button>
+            <button type="button" class="drive-chip" data-cat-filter="art" aria-pressed="false">Art <span class="cnt" data-cnt="cat:art">1</span></button>
+            <button type="button" class="drive-chip" data-cat-filter="family" aria-pressed="false">Family <span class="cnt" data-cnt="cat:family">10</span></button>
+            <button type="button" class="drive-chip" data-cat-filter="music" aria-pressed="false">Music <span class="cnt" data-cnt="cat:music">2</span></button>
+            <button type="button" class="drive-chip" data-cat-filter="shows" aria-pressed="false">Shows <span class="cnt" data-cnt="cat:shows">9</span></button>
+            <button type="button" class="drive-chip" data-cat-filter="lights" aria-pressed="false">Lights <span class="cnt" data-cnt="cat:lights">5</span></button>
+          </div>
+        </div>
+        <div class="fgroup">
+          <span class="flabel" id="flabel-drive">Drive</span>
+          <div class="drive-row" role="group" aria-labelledby="flabel-drive">
+            <button type="button" class="drive-chip" data-drive-filter="all" aria-pressed="true">All drives <span class="cnt" data-cnt="drive:all">19</span></button>
+            <button type="button" class="drive-chip" data-drive-filter="town" aria-pressed="false">In town <span class="cnt" data-cnt="drive:town">16</span></button>
+            <button type="button" class="drive-chip" data-drive-filter="drive" aria-pressed="false">Short drive <span class="cnt" data-cnt="drive:drive">3</span></button>
+          </div>
+        </div>
+        <div class="fgroup">
+          <span class="flabel" id="flabel-price">Price</span>
+          <div class="drive-row" role="group" aria-labelledby="flabel-price">
+            <button type="button" class="drive-chip" data-free-filter aria-pressed="false">Free only <span class="cnt" data-cnt="free">5</span></button>
+          </div>
+        </div>
+        <button type="button" id="clear-filters" hidden>Clear all</button>
+        <p id="filter-status" class="bar-status" aria-live="polite">Showing all 19 picks.</p>
       </div>
 
       <div class="day-section" data-section="sat">
-        <div class="day-head">
+        <div class="day-head reveal">
           <span class="marker" aria-hidden="true"></span>
           <h3>Saturday, December 5</h3>
           <span class="rule" aria-hidden="true"></span>
         </div>
         <div class="event-grid">
-        <article class="event-card" data-days="sat" data-drive="drive" data-drive-label="about 1.5 hrs">
+        <article class="event-card reveal" data-days="sat" data-drive="drive" data-drive-label="about 1.5 hrs" data-cats="family" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Historic</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><span class="event-tag">Festival</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 09:00 to 19:00</div>
@@ -1077,7 +1268,7 @@
             </div>
           </div>
         </article>
-        <article class="event-card featured" data-days="sat" data-drive="town">
+        <article class="event-card featured reveal" data-days="sat" data-drive="town" data-cats="family art" data-free="1">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Family</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><img src="https://www.abilenevisitors.com/imager/files_idss_com/C195/3f627a15-4749-48f6-8162-9ae5be4d78d1_91852798b59be8b28fc00edfe4aec23a.png" alt="Snowy Day at the NCCIL" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Family</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 10:00 to 12:00</div>
@@ -1090,7 +1281,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/snowy-day/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sat" data-drive="town">
+        <article class="event-card reveal" data-days="sat" data-drive="town" data-cats="shows" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Tour</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><img src="https://www.abilenevisitors.com/imager/files_idss_com/C195/a981e6c4-158e-41bd-b7ad-a16ee6758ad2_91852798b59be8b28fc00edfe4aec23a.jpeg" alt="Los Aficionados Holiday Home Tour" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Home Tour</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 13:00</div>
@@ -1103,7 +1294,7 @@
             <a class="official" href="https://www.abilenecac.org/events" target="_blank" rel="noopener">Abilene Cultural Affairs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sat" data-drive="town">
+        <article class="event-card reveal" data-days="sat" data-drive="town" data-cats="shows" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Film</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><span class="event-tag">Film</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 14:00</div>
@@ -1116,7 +1307,7 @@
             <a class="official" href="https://www.abilenecac.org/events" target="_blank" rel="noopener">Abilene Cultural Affairs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sat" data-drive="town">
+        <article class="event-card reveal" data-days="sat" data-drive="town" data-cats="markets family" data-free="1">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Festival</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><img src="https://www.eventeny.com/event-pics/2201337-cover-mn59x2brch281791252364-1200.jpg" alt="Countdown to Christmas" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Festival</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 16:00 to 20:00</div>
@@ -1129,7 +1320,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/countdown-to-christmas/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sat" data-drive="drive" data-drive-label="about 20 min">
+        <article class="event-card reveal" data-days="sat" data-drive="drive" data-drive-label="about 20 min" data-cats="family lights" data-free="1">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Festival</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><span class="event-tag">Festival</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 17:00 to 19:00</div>
@@ -1142,7 +1333,7 @@
             <a class="official" href="https://buffalogaptx.com/" target="_blank" rel="noopener">Buffalo Gap <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sat" data-drive="town">
+        <article class="event-card reveal" data-days="sat" data-drive="town" data-cats="lights family" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Lights</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><img src="https://www.abilenevisitors.com/imager/files_idss_com/C195/f3fe7f0c-45f4-43eb-800b-74379898324b_91852798b59be8b28fc00edfe4aec23a.png" alt="Winter Lightfest" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Lights</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 18:00 to 22:00</div>
@@ -1155,7 +1346,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/winter-lightfest/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sat" data-drive="town">
+        <article class="event-card reveal" data-days="sat" data-drive="town" data-cats="lights family" data-free="1">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Lights</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><img src="https://www.abilenevisitors.com/imager/files_idss_com/C195/63327834-3430-48b3-a073-6ace6cbdd008_91852798b59be8b28fc00edfe4aec23a.jpg" alt="Christmas Lane" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Lights</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 18:00 to 21:00</div>
@@ -1168,7 +1359,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/christmas-lane-2026/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sat" data-drive="town">
+        <article class="event-card reveal" data-days="sat" data-drive="town" data-cats="music shows" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Concert</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><img src="https://www.abilenevisitors.com/imager/files_idss_com/C195/66a60814-fff7-4408-969f-855dd909cc85_91852798b59be8b28fc00edfe4aec23a.jpg" alt="A Frank Sinatra Christmas" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Concert</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 19:30 to 21:30</div>
@@ -1181,7 +1372,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/abilene-philharmonic-orchestra-presents-a-sinatra-christmas/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sat" data-drive="town">
+        <article class="event-card reveal" data-days="sat" data-drive="town" data-cats="shows" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Theatre</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><img src="https://www.abilenevisitors.com/imager/files_idss_com/C195/425dbc71-8cd1-4c8a-9215-df5cd3313ecc_91852798b59be8b28fc00edfe4aec23a.png" alt="A Christmas Story" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Theatre</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 19:30</div>
@@ -1194,7 +1385,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/a-christmas-story/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sat" data-drive="town">
+        <article class="event-card reveal" data-days="sat" data-drive="town" data-cats="shows" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Film</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Saturday, Dec 5</span></div><span class="event-tag">Film</span></div>
           <div class="event-body">
             <div class="event-days">Saturday • 19:30</div>
@@ -1211,14 +1402,14 @@
       </div>
 
       <div class="day-section" data-section="sun">
-        <div class="day-head">
+        <div class="day-head reveal">
           <span class="marker" aria-hidden="true"></span>
           <h3>Sunday, December 6</h3>
           <span class="rule" aria-hidden="true"></span>
         </div>
         <p style="margin:0 0 18px;color:var(--muted);font-size:14.5px;line-height:1.55;max-width:720px;">Sunday is mostly sunny and noticeably cooler, high 62°F with NW wind at 20 mph: Fort Concho late morning, a Christmas market and two matinees in the afternoon, Chorus Abilene at 17:00, both light displays from 18:00, and a Paramount film to close the weekend. Dress warm for evening outdoor events, with a low of 38°F.</p>
         <div class="event-grid">
-                <article class="event-card" data-days="sun" data-drive="drive" data-drive-label="about 1.5 hrs">
+                <article class="event-card reveal" data-days="sun" data-drive="drive" data-drive-label="about 1.5 hrs" data-cats="family" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Historic</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Sunday, Dec 6</span></div><span class="event-tag">Festival</span></div>
           <div class="event-body">
             <div class="event-days">Sunday • 11:00 to 16:00</div>
@@ -1230,7 +1421,7 @@
             </div>
           </div>
         </article>
-        <article class="event-card" data-days="sun" data-drive="town">
+        <article class="event-card reveal" data-days="sun" data-drive="town" data-cats="markets family" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Market</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Sunday, Dec 6</span></div><span class="event-tag">Market</span></div>
           <div class="event-body">
             <div class="event-days">Sunday • 13:00</div>
@@ -1243,7 +1434,7 @@
             <a class="official" href="https://abilenescene.com/events/eventstobescene-calendar/" target="_blank" rel="noopener">Abilene Scene <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sun" data-drive="town">
+        <article class="event-card reveal" data-days="sun" data-drive="town" data-cats="shows" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Film</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Sunday, Dec 6</span></div><span class="event-tag">Film</span></div>
           <div class="event-body">
             <div class="event-days">Sunday • 14:00</div>
@@ -1256,7 +1447,7 @@
             <a class="official" href="https://www.abilenecac.org/events" target="_blank" rel="noopener">Abilene Cultural Affairs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card half" data-days="sun" data-drive="town">
+        <article class="event-card half reveal" data-days="sun" data-drive="town" data-cats="shows" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Theatre</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Sunday, Dec 6</span></div><img src="https://www.abilenevisitors.com/imager/files_idss_com/C195/425dbc71-8cd1-4c8a-9215-df5cd3313ecc_91852798b59be8b28fc00edfe4aec23a.png" alt="A Christmas Story" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Theatre</span></div>
           <div class="event-body">
             <div class="event-days">Sunday • 14:00</div>
@@ -1269,7 +1460,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/a-christmas-story/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card half" data-days="sun" data-drive="town">
+        <article class="event-card half reveal" data-days="sun" data-drive="town" data-cats="music shows" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Concert</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Sunday, Dec 6</span></div><span class="event-tag">Concert</span></div>
           <div class="event-body">
             <div class="event-days">Sunday • 17:00</div>
@@ -1282,7 +1473,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/chorus-abilene-christmas/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sun" data-drive="town">
+        <article class="event-card reveal" data-days="sun" data-drive="town" data-cats="lights family" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Lights</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Sunday, Dec 6</span></div><img src="https://www.abilenevisitors.com/imager/files_idss_com/C195/f3fe7f0c-45f4-43eb-800b-74379898324b_91852798b59be8b28fc00edfe4aec23a.png" alt="Winter Lightfest" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Lights</span></div>
           <div class="event-body">
             <div class="event-days">Sunday • 18:00 to 22:00</div>
@@ -1295,7 +1486,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/winter-lightfest/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sun" data-drive="town">
+        <article class="event-card reveal" data-days="sun" data-drive="town" data-cats="lights family" data-free="1">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Lights</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Sunday, Dec 6</span></div><img src="https://www.abilenevisitors.com/imager/files_idss_com/C195/63327834-3430-48b3-a073-6ace6cbdd008_91852798b59be8b28fc00edfe4aec23a.jpg" alt="Christmas Lane" loading="lazy" onerror="this.style.display='none'" /><span class="event-tag">Lights</span></div>
           <div class="event-body">
             <div class="event-days">Sunday • 18:00 to 21:00</div>
@@ -1308,7 +1499,7 @@
             <a class="official" href="https://www.abilenevisitors.com/events/christmas-lane-2026/" target="_blank" rel="noopener">Abilene Visitors Bureau <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
           </div>
         </article>
-        <article class="event-card" data-days="sun" data-drive="town">
+        <article class="event-card reveal" data-days="sun" data-drive="town" data-cats="shows" data-free="0">
           <div class="event-image"><div class="fallback-tile"><span class="fallback-cat">Film</span><span class="fallback-rule" aria-hidden="true"></span><span class="fallback-date">Sunday, Dec 6</span></div><span class="event-tag">Film</span></div>
           <div class="event-body">
             <div class="event-days">Sunday • 19:30</div>
@@ -1330,15 +1521,23 @@
       <span>Try a wider drive, another kind, the other day, or drop the free filter.</span>
       <button type="button" id="reset-filters">Show all 19 picks</button>
     </div>
+    <section class="howto reveal" aria-labelledby="howto-title">
+      <h2 id="howto-title">How to use this flyer</h2>
+      <ol>
+        <li><span class="step-num" aria-hidden="true">1</span><div><strong>Filter the Board</strong>Use the day, kind, and drive filters to narrow the 19 picks. Free only shows picks with free admission.</div></li>
+        <li><span class="step-num" aria-hidden="true">2</span><div><strong>Check the order</strong>Open At a Glance to see every pick in time order, then tap a stop to jump to its card.</div></li>
+        <li><span class="step-num" aria-hidden="true">3</span><div><strong>Build your Plan</strong>Tap Add to my plan on any card, then open Plan to copy or clear your list for this visit.</div></li>
+      </ol>
+    </section>
     </div>
 
     <div class="view" data-view-panel="plan">
-    <div class="plan-empty" id="plan-empty">
+    <div class="plan-empty reveal" id="plan-empty">
       <strong>Your plan is empty, for now.</strong>
       <span>Head to the Board and tap Add to my plan on the picks you like. They will collect here in time order.</span>
       <button type="button" id="plan-empty-go">Browse the Board</button>
     </div>
-    <section class="plan" id="plan" aria-labelledby="plan-title" hidden>
+    <section class="plan reveal" id="plan" aria-labelledby="plan-title" hidden>
       <div class="plan-head">
         <h2 id="plan-title">My weekend plan</h2>
         <span class="plan-scope" id="plan-count"></span>
@@ -1367,21 +1566,6 @@
       var driveButtons = Array.prototype.slice.call(document.querySelectorAll('[data-drive-filter]'));
       var catButtons = Array.prototype.slice.call(document.querySelectorAll('[data-cat-filter]'));
       var catLabels = { markets: 'Markets', art: 'Art', family: 'Family', music: 'Music', shows: 'Shows', lights: 'Lights' };
-      var catMap = {
-        "Snowy Day at the NCCIL": ['family', 'art'],
-        "Christmas at Old Fort Concho": ['family'],
-        "Los Aficionados Holiday Home Tour": ['shows'],
-        "It\u2019s a Wonderful Life": ['shows'],
-        "Countdown to Christmas": ['markets', 'family'],
-        "Christmas in the Gap": ['family', 'lights'],
-        "Winter Lightfest": ['lights', 'family'],
-        "Christmas Lane": ['lights', 'family'],
-        "A Christmas Story": ['shows'],
-        "A Frank Sinatra Christmas": ['music', 'shows'],
-        "National Lampoon\u2019s Christmas Vacation": ['shows'],
-        "Christmas Market at the Mill": ['markets', 'family'],
-        "Chorus Abilene Christmas": ['music', 'shows']
-      }
       var freeButton = document.querySelector('[data-free-filter]');
       var sections = Array.prototype.slice.call(document.querySelectorAll('[data-section]'));
       var cards = Array.prototype.slice.call(document.querySelectorAll('.event-card'));
@@ -1420,6 +1604,7 @@
       if (planEmptyGo) planEmptyGo.addEventListener('click', function () { activateView('board'); });
 
       var state = { day: 'all', drive: 'all', cat: 'all', free: false };
+      var statusNote = null;
       var plan = [];
 
       /* ---- Derive drive + start time from the card's own facts ---- */
@@ -1438,10 +1623,7 @@
         return '';
       }
       cards.forEach(function (card) {
-        var factsText = card.textContent;
         var isDrive = card.getAttribute('data-drive') === 'drive';
-        card.setAttribute('data-cats', (catMap[card.querySelector('h3').textContent] || []).join(' '));
-        card.setAttribute('data-free', factsText.indexOf('free') !== -1 && (factsText.indexOf('Admission: free') !== -1) ? '1' : '0');
         var badge = document.createElement('span');
         badge.className = 'drive-badge' + (isDrive ? ' is-drive' : '');
         badge.textContent = isDrive ? ('Short drive · ' + (card.getAttribute('data-drive-label') || 'about 20 min')) : 'In town · Abilene';
@@ -1459,15 +1641,46 @@
         card._planBtn = add;
       });
 
-      /* ---- Filtering: day x drive x free ---- */
-      function cardVisible(card) {
-        if (state.day !== 'all' && card.getAttribute('data-days') !== state.day) return false;
-        if (state.drive !== 'all' && card.getAttribute('data-drive') !== state.drive) return false;
-        if (state.cat !== 'all' && (' ' + card.getAttribute('data-cats') + ' ').indexOf(' ' + state.cat + ' ') === -1) return false;
-        if (state.free && card.getAttribute('data-free') !== '1') return false;
+      /* ---- Filtering: day x kind x drive x free, anchored ---- */
+      function matches(card, st) {
+        if (st.day !== 'all' && card.getAttribute('data-days') !== st.day) return false;
+        if (st.drive !== 'all' && card.getAttribute('data-drive') !== st.drive) return false;
+        if (st.cat !== 'all' && (' ' + (card.getAttribute('data-cats') || '') + ' ').indexOf(' ' + st.cat + ' ') === -1) return false;
+        if (st.free && card.getAttribute('data-free') !== '1') return false;
         return true;
       }
+      function cardVisible(card) { return matches(card, state); }
+      function countWith(dim, value) {
+        var st = { day: state.day, drive: state.drive, cat: state.cat, free: state.free };
+        st[dim] = value;
+        return cards.filter(function (c) { return matches(c, st); }).length;
+      }
+      function updateCounts() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-cnt]'), function (el) {
+          var key = el.getAttribute('data-cnt');
+          var n;
+          if (key === 'free') n = countWith('free', true);
+          else { var parts = key.split(':'); n = countWith(parts[0], parts[1]); }
+          el.textContent = String(n);
+          var btn = el.closest ? el.closest('button') : null;
+          if (btn) btn.classList.toggle('is-zero', n === 0 && btn.getAttribute('aria-pressed') !== 'true');
+        });
+      }
+      function updateClear() {
+        var btn = document.getElementById('clear-filters');
+        if (btn) btn.hidden = !(state.day !== 'all' || state.drive !== 'all' || state.cat !== 'all' || state.free);
+      }
       function applyFilters() {
+        var bar = document.getElementById('filter-bar');
+        var anchorCard = null, anchorTop = 0;
+        if (bar) {
+          var barBottom = bar.getBoundingClientRect().bottom;
+          for (var i = 0; i < cards.length; i++) {
+            if (cards[i].hidden) continue;
+            var r = cards[i].getBoundingClientRect();
+            if (r.bottom > barBottom + 4) { anchorCard = cards[i]; anchorTop = r.top; break; }
+          }
+        }
         var shown = 0;
         cards.forEach(function (card) {
           var vis = cardVisible(card);
@@ -1489,6 +1702,20 @@
         status.textContent = shown === 19 && !parts.length
           ? 'Showing all 19 picks.'
           : 'Showing ' + shown + ' of 19 picks' + (parts.length ? ' (' + parts.join(', ') + ').' : '.');
+        if (statusNote) { status.textContent += ' ' + statusNote; statusNote = null; }
+        updateCounts();
+        updateClear();
+        if (!reduced) {
+          sections.forEach(function (section) {
+            section.classList.remove('swap-in');
+            void section.offsetWidth;
+            if (!section.hidden) section.classList.add('swap-in');
+          });
+        }
+        if (anchorCard && !anchorCard.hidden) {
+          var delta = anchorCard.getBoundingClientRect().top - anchorTop;
+          if (delta) window.scrollBy(0, delta);
+        }
       }
       function pressGroup(buttons, active) {
         buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === active ? 'true' : 'false'); });
@@ -1544,7 +1771,7 @@
             stop.appendChild(time);
             stop.appendChild(document.createTextNode(card.querySelector('h3').textContent));
             stop.addEventListener('click', function () {
-              if (card.hidden) resetFilters();
+              if (card.hidden) { statusNote = 'Filters cleared to show the pick you tapped.'; resetFilters(); }
               activateView('board');
               window.setTimeout(function () {
               card.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
@@ -1650,6 +1877,29 @@
         } else {
           el.textContent = 'That weekend has wrapped';
         }
+      })();
+
+      document.getElementById('clear-filters').addEventListener('click', function () { resetFilters(); });
+
+      /* ---- Reveals: gated by html.js, settled by a safety timer ---- */
+      (function () {
+        var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+        if (!revealEls.length) return;
+        function settle(el) { el.classList.add('in'); window.setTimeout(function () { el.style.transitionDelay = ''; }, 700); }
+        if (reduced || !('IntersectionObserver' in window)) {
+          revealEls.forEach(settle);
+          return;
+        }
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) { settle(e.target); io.unobserve(e.target); }
+          });
+        }, { rootMargin: '0px 0px -8% 0px' });
+        revealEls.forEach(function (el, i) {
+          el.style.transitionDelay = Math.min((i % 6) * 40, 200) + 'ms';
+          io.observe(el);
+        });
+        window.setTimeout(function () { revealEls.forEach(settle); }, 2500);
       })();
 
       renderPlan();
